@@ -347,6 +347,7 @@ private fun GridArea(
     layout: GridLayout,
     onChannelClick: (Camera) -> Unit
 ) {
+    @Composable
     fun cell(camera: Camera, modifier: Modifier) {
         val player = players[camera]
         Box(modifier.background(Color(0xFF222228))) {

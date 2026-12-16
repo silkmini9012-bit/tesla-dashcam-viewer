@@ -21,7 +21,18 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set +e
+          gradle assembleDebug --stacktrace > build.log 2>&1
+          BUILD_EXIT=$?
+          tail -50 build.log
+          {
+            echo '## Build errors'
+            echo '```'
+            grep -E "^e: file://|FAILURE|What went wrong" -A 3 build.log | head -100
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $BUILD_EXIT
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

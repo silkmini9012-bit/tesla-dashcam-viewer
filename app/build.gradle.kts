@@ -1,59 +1,71 @@
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+import java.util.Base64
+
+plugins { id("com.android.application") }
+
+// 고정 서명: keystore/fatefoundry.p12.b64 를 빌드 폴더에 디코드해 서명한다.
+// 기존 fate-foundry-apk 와 같은 키스토어라서, 같은 패키지(com.silk.fatefoundry)의
+// 이전 APK 위에 덮어쓰기 설치가 된다. 키스토어 파일을 바꾸면 덮어쓰기가 깨진다.
+val ksFile = layout.buildDirectory.file("keystore/fatefoundry.p12").get().asFile
+tasks.register("decodeKeystore") {
+    doLast {
+        ksFile.parentFile.mkdirs()
+        ksFile.writeBytes(
+            Base64.getDecoder().decode(
+                rootProject.file("keystore/fatefoundry.p12.b64")
+                    .readText().replace("\\s".toRegex(), "")
+            )
+        )
+    }
 }
+// 게임 본체는 assets-src/part-01..03.txt 로 나눠 올라간다 (push 크기 제한).
+// 빌드 때 하나로 합쳐 assets/index.html 로 만든다.
+tasks.register("assembleGameHtml") {
+    doLast {
+        val out = project.file("src/main/assets/index.html")
+        out.parentFile.mkdirs()
+        out.outputStream().use { o ->
+            listOf("part-01.txt", "part-02.txt", "part-03.txt").forEach { name ->
+                rootProject.file("assets-src/$name").inputStream().use { it.copyTo(o) }
+            }
+        }
+        check(out.length() == 10792307L) { "게임 파일 크기 불일치: ${out.length()}" }
+    }
+}
+tasks.named("preBuild") { dependsOn("decodeKeystore", "assembleGameHtml") }
 
 android {
-    namespace = "com.mini.teslacamviewer"
+    namespace = "com.silk.fatefoundry"
     compileSdk = 35
-
     defaultConfig {
-        applicationId = "com.mini.teslacamviewer"
+        applicationId = "com.silk.fatefoundry"
         minSdk = 26
         targetSdk = 35
+        // 빌드할 때마다 versionCode 와 파일명 번호(FateFoundry-N.apk)를 함께 +1 한다.
         versionCode = 1
-        versionName = "1.0"
+        versionName = "2.0"
     }
-
+    signingConfigs {
+        create("fixed") {
+            storeFile = ksFile
+            storePassword = "android"
+            keyAlias = "fatefoundry"
+            keyPassword = "android"
+            storeType = "PKCS12"
+        }
+    }
     buildTypes {
+        debug { signingConfig = signingConfigs.getByName("fixed") }
         release {
+            signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            isShrinkResources = false
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-    buildFeatures {
-        compose = true
-    }
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
-}
-
-dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.documentfile:documentfile:1.0.1")
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation("androidx.media3:media3-ui:1.5.1")
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // 게임 본체는 app/src/main/assets/index.html 단일 파일이다 (10,792,307 bytes).
+    // html 을 무압축으로 넣어 APK 가 10MB 를 넘게 하고 WebView 로딩도 빠르게 한다.
+    androidResources { noCompress += "html" }
 }

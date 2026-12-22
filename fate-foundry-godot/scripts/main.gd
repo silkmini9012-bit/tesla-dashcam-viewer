@@ -84,8 +84,12 @@ var pending_levelups := 0
 var shot_mode := ""
 var shot_path := ""
 var time_alive := 0.0
+var ui_font: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 
 func _ready() -> void:
+	ThemeDB.fallback_font = ui_font
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+	print("UI_FONT ", ui_font, " has 운=", ui_font.has_char(0xC6B4) if ui_font else false)
 	rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
@@ -224,13 +228,13 @@ func _build_world() -> void:
 	# 배경 그림 (어둡게, 아레나 밖 분위기)
 	bg_sprite = Sprite2D.new()
 	bg_sprite.texture = load("res://assets/backgrounds/forge_bg_tile.png")
-	bg_sprite.modulate = Color(0.55, 0.55, 0.62)
+	bg_sprite.modulate = Color(0.30, 0.30, 0.36)
 	bg_sprite.scale = Vector2(2.4, 2.8)
 	bg_sprite.z_index = -10
 	world.add_child(bg_sprite)
 	tile_layer = TileMapLayer.new()
 	tile_layer.z_index = -5
-	tile_layer.modulate = Color(0.72, 0.72, 0.78)
+	tile_layer.modulate = Color(0.42, 0.42, 0.48)
 	world.add_child(tile_layer)
 	obstacle_root = Node2D.new()
 	world.add_child(obstacle_root)
@@ -264,7 +268,7 @@ func _build_world() -> void:
 	player.add_child(shadow)
 	player_sprite = AnimatedSprite2D.new()
 	player_sprite.sprite_frames = _sheet_frames("res://assets/sprites/hero_sheet.png")
-	player_sprite.scale = Vector2.ONE * 0.42
+	player_sprite.scale = Vector2.ONE * 0.58
 	player_sprite.position = Vector2(0, -18)
 	player.add_child(player_sprite)
 	player_sprite.play("idle")
@@ -275,6 +279,7 @@ func _build_world() -> void:
 	player_light.texture_scale = 2.6
 	player.add_child(player_light)
 	camera = Camera2D.new()
+	camera.zoom = Vector2(1.35, 1.35)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
 	camera.limit_left = int(ARENA.position.x)
@@ -301,7 +306,7 @@ func _build_arena(theme_idx: int) -> void:
 	ts.add_source(src, 0)
 	tile_layer.tile_set = ts
 	tile_layer.clear()
-	tile_layer.scale = Vector2.ONE * 0.5
+	tile_layer.scale = Vector2.ONE * 0.75
 	var trng := RandomNumberGenerator.new()
 	trng.seed = 1234 + theme_idx * 77 + int(save["depth"]) * 13
 	for x in range(-10, 10):
@@ -338,8 +343,8 @@ func _build_arena(theme_idx: int) -> void:
 		bar.modulate.a = 0.55
 		obstacle_root.add_child(bar)
 	# 장애물 기둥 8개 (결정적 배치, 중앙 비움)
-	var spots := [Vector2(-380,-520),Vector2(380,-520),Vector2(-380,520),Vector2(380,520),
-		Vector2(-420,0),Vector2(420,0),Vector2(0,-620),Vector2(0,620)]
+	var spots := [Vector2(-240,-340),Vector2(240,-340),Vector2(-240,340),Vector2(240,340),
+		Vector2(-280,0),Vector2(280,0),Vector2(0,-460),Vector2(0,460)]
 	for pos in spots:
 		var body := StaticBody2D.new()
 		body.add_to_group("wall")
@@ -348,13 +353,13 @@ func _build_arena(theme_idx: int) -> void:
 		body.position = pos
 		var col := CollisionShape2D.new()
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(84, 84)
+		rect.size = Vector2(110, 110)
 		col.shape = rect
 		col.position = Vector2(0, 10)
 		body.add_child(col)
 		var spr := Sprite2D.new()
 		spr.texture = load("res://assets/tiles/obstacle_%s.png" % theme["id"])
-		spr.scale = Vector2.ONE * 0.85
+		spr.scale = Vector2.ONE * 1.25
 		body.add_child(spr)
 		var light := PointLight2D.new()
 		light.texture = load("res://assets/tiles/light.png")
@@ -369,6 +374,7 @@ func _build_arena(theme_idx: int) -> void:
 func _label(text: String, size := FONT_M, color := TEXT, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", ui_font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
@@ -379,6 +385,7 @@ func _btn(text: String, primary := false, small := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 52 if primary else (40 if small else 48))
+	b.add_theme_font_override("font", ui_font)
 	b.add_theme_font_size_override("font_size", FONT_M if not small else FONT_S)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = ACCENT if primary else Color(0.16, 0.15, 0.24)
@@ -467,7 +474,7 @@ func _process_notify(delta: float) -> void:
 		if notify_t <= 0.0:
 			notify_panel.visible = false
 	elif notify_queue.size() > 0:
-		notify_panel.position.y = 172.0 if state == "battle" else 20.0
+		notify_panel.position.y = 172.0 if state == "battle" else 752.0
 		notify_label.text = notify_queue.pop_front()
 		notify_panel.visible = true
 		notify_t = 1.7
@@ -488,8 +495,10 @@ func _screen_bg(with_keyart := false) -> void:
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.set_anchors_preset(Control.PRESET_FULL_RECT)
-		img.offset_top = 150
-		img.offset_bottom = -365
+		img.offset_top = 130
+		img.offset_bottom = -330
+		img.offset_left = 45
+		img.offset_right = -45
 		img.modulate = Color(1, 1, 1, 0.92)
 		screen_root.add_child(img)
 	screen_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -516,7 +525,7 @@ func _show_title() -> void:
 	m.add_child(v)
 	v.add_child(_label("운명의 주조장", FONT_L, ACCENT))
 	v.add_child(_label("운명을 훔쳐, 슬롯을 멈춰, 무기를 벼려라", FONT_S, MUTED))
-	v.add_child(_spacer(268))
+	v.add_child(_spacer(300))
 	var start := _btn("대장간으로 가기", true)
 	start.pressed.connect(_show_hub)
 	v.add_child(start)
@@ -1061,7 +1070,7 @@ func _refresh_summons() -> void:
 	for i in n:
 		var spr := AnimatedSprite2D.new()
 		spr.sprite_frames = _sheet_frames("res://assets/sprites/monster_imp_sheet.png")
-		spr.scale = Vector2.ONE * 0.30
+		spr.scale = Vector2.ONE * 0.42
 		spr.modulate = Color(0.75, 0.9, 1.15)
 		spr.play("walk")
 		world.add_child(spr)
@@ -1161,7 +1170,7 @@ func spawn_enemy(kind: int, pos: Vector2, elite := false) -> Node:
 	e.xp_val = int(d["xp"]) * (4 if elite else 1)
 	e.fate = rng.randi_range(0, 7)
 	e.move_kind = d["move"]
-	e.base_scale = 0.40 * float(d["scale"]) * (1.7 if elite else 1.0)
+	e.base_scale = 0.55 * float(d["scale"]) * (1.7 if elite else 1.0)
 	e.global_position = pos
 	e.add_to_group("enemy")
 	enemy_root.add_child(e)
@@ -1196,7 +1205,7 @@ func _spawn_boss(wave: int) -> void:
 	e.fate = rng.randi_range(0, 7)
 	e.move_kind = "stomp"
 	e.patterns = d["patterns"]
-	e.base_scale = 0.95
+	e.base_scale = 1.25
 	e.global_position = _spawn_pos()
 	e.add_to_group("enemy")
 	enemy_root.add_child(e)
@@ -2420,7 +2429,8 @@ func _autotest() -> void:
 	var frames := 0
 	var forges_done := 0
 	Engine.time_scale = 2.0
-	while frames < 60 * 80 and state == "battle":
+	var boss_shot := false
+	while frames < 60 * 300 and state == "battle":
 		await get_tree().physics_frame
 		frames += 1
 		if overlay_open:
@@ -2455,8 +2465,15 @@ func _autotest() -> void:
 			joy_vec = Vector2.ZERO
 		if dash_cd <= 0.0 and frames % 300 == 0:
 			_try_dash()
+		if not boss_shot and int(run["wave"]) >= 5:
+			boss_shot = true
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(OS.get_environment("HOME") + "/workspace/your_files/fate-engine/screenshots-v3/boss-play.png")
+			print("BOSS_SHOT wave=", run["wave"], " kills=", run["kills"])
 		if frames % 600 == 0:
 			print("AUTOTEST_PROGRESS t=%.0f wave=%d kills=%d hp=%.0f enemies=%d queue=%d gauge=%.0f" % [float(run["time"]), int(run["wave"]), int(run["kills"]), float(run["hp"]), enemies.size(), spawn_queue.size(), float(run["gauge"])])
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("HOME") + "/workspace/your_files/fate-engine/screenshots-v3/play-end.png")
 	print("AUTOTEST state=%s wave=%d kills=%d hp=%.0f/%.0f gauge=%.0f forges=%d weapon=%s time=%.1f combo_best=%d relics=%d" % [
 		state, int(run["wave"]), int(run["kills"]), float(run["hp"]), float(run["max_hp"]),
 		float(run["gauge"]), forges_done, str(run["weapon"]), float(run["time"]),

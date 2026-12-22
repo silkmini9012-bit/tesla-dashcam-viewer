@@ -1,6 +1,6 @@
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:assembleGameHtml'.
-> java.io.FileNotFoundException: /home/runner/work/tesla-dashcam-viewer/tesla-dashcam-viewer/assets-src/part-02.txt (No such file or directory)
+Execution failed for task ':assembleDebug'.
+> Process 'command 'bash'' finished with non-zero exit value 2
 

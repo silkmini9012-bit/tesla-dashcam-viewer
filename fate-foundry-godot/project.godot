@@ -18,7 +18,7 @@ window/size/viewport_height=844
 window/size/resizable=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
-window/handheld/orientation="portrait"
+window/handheld/orientation=1
 window/size/mode=0
 
 [gui]

@@ -1,0 +1,42 @@
+; Engine configuration file.
+; 운명의 주조장 — Godot 4.8
+
+config_version=5
+
+[application]
+
+config/name="운명의 주조장"
+config/description="슬롯 타이밍 주조 로그라이트. 운명을 훔쳐 무기를 벼려라."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://assets/icons/icon_hammer.png"
+
+[display]
+
+window/size/viewport_width=390
+window/size/viewport_height=844
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="portrait"
+
+[gui]
+
+theme/default_font="res://assets/fonts/NotoSansKR-Regular.ttf"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+2d/default_gravity=0.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.043, 0.039, 0.07, 1)
